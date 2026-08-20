@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#1a2d1d">
+  <meta name="description" content="Min dag – personlig hälsodagbok">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Min dag</title>
+  <style>
+    :root{
+      color-scheme:light dark;
+      --bg:light-dark(#f4f6f1,#0f120f);
+      --panel:light-dark(#ffffff,#181c17);
+      --soft:light-dark(#edf1eb,#232923);
+      --text:light-dark(#151914,#f2f5ef);
+      --muted:light-dark(#667064,#a8b1a5);
+      --border:light-dark(#dfe5db,#293028);
+      --input:light-dark(#fbfcfa,#111510);
+      --accent:#6fa56a;
+      --accent2:#d9bb62;
+      --bad:#b96f5f;
+    }
+    *{box-sizing:border-box}
+    html{background:var(--bg)}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    button,input,select,textarea{font:inherit}
+    button{touch-action:manipulation}
+    .app{max-width:980px;margin:0 auto;padding:18px 14px 94px}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:13px;min-width:0}
+    .appmark{width:56px;height:56px;border-radius:17px;overflow:hidden;flex:0 0 auto}
+    .appmark img{width:100%;height:100%;display:block}
+    .eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+    h1{font-size:30px;line-height:1.05;margin:0}
+    h2{font-size:18px;margin:0 0 12px}
+    .muted{font-size:12px;color:var(--muted)}
+    .score{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) var(--score),var(--soft) 0);position:relative}
+    .score:after{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--bg)}
+    .score strong{position:relative;z-index:1;font-size:25px}
+    .tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+    .tabs::-webkit-scrollbar{display:none}
+    .tab{min-height:44px;border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:999px;padding:0 16px;font-weight:800;white-space:nowrap}
+    .tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    .view{display:none}.view.active{display:block}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:16px;min-width:0}
+    label{display:block;font-size:13px;font-weight:750;margin:10px 0 6px}
+    input,textarea,select{width:100%;font-size:16px;border:1px solid var(--border);border-radius:11px;padding:11px 12px;background:var(--input);color:var(--text);outline:none}
+    input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(111,165,106,.18)}
+    textarea{min-height:110px;resize:vertical}
+    .metric{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+    .goal{font-size:12px;color:var(--muted);padding-bottom:12px;white-space:nowrap}
+    .bar{height:9px;background:var(--soft);border-radius:999px;overflow:hidden;margin-top:10px}
+    .fill{height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .2s ease}
+    .toggle{display:flex;gap:8px;flex-wrap:wrap}
+    .toggle button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--border);background:transparent;color:var(--text);font-weight:800}
+    .toggle button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    .primary,.secondary{min-height:46px;border-radius:12px;padding:0 18px;font-weight:850}
+    .primary{border:1px solid var(--accent);background:var(--accent);color:#fff}
+    .secondary{border:1px solid var(--border);background:transparent;color:var(--text)}
+    .danger{border-color:var(--bad);color:var(--bad)}
+    .summary{margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .badge,.stat{padding:13px;border-radius:14px;background:var(--soft);font-size:13px}
+    .badge strong,.stat strong{display:block;font-size:18px;margin-top:3px}
+    .stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+    .calendar-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+    .calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+    .weekday{text-align:center;font-size:11px;font-weight:800;color:var(--muted);padding:4px 0}
+    .calday{min-height:58px;border:0;border-radius:12px;background:var(--soft);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:800}
+    .calday.empty{background:transparent}
+    .calday.good{background:var(--accent);color:#fff}
+    .calday.mid{background:var(--accent2);color:#17130a}
+    .calday.low{background:var(--bad);color:#fff}
+    .calday.today{outline:2px solid var(--accent)}
+    .dot{font-size:10px}
+    .monthnav{display:flex;gap:8px}.monthnav button{min-width:44px;min-height:44px;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:var(--text);font-weight:900}
+    .detail{margin-top:14px}
+    .chart{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:180px;align-items:end;padding:16px 8px 8px}
+    .col{display:flex;flex-direction:column;justify-content:end;align-items:center;gap:6px;height:100%}
+    .column{width:min(34px,75%);min-height:4px;border-radius:8px 8px 3px 3px;background:var(--accent)}
+    .col span{font-size:10px;color:var(--muted)}
+    .tablewrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+    th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border)}
+    th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+    .goal-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .toast{margin-top:10px;min-height:20px;font-size:13px;font-weight:800;color:var(--accent)}
+    .backup{margin-top:14px}
+    .installhint{margin-top:14px;padding:12px;border-radius:14px;background:var(--soft);font-size:13px;color:var(--muted)}
+    .filebtn{position:relative;overflow:hidden}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+    @media(max-width:760px){
+      .app{padding:14px 12px 92px}
+      .grid,.goal-list{grid-template-columns:1fr}
+      .summary{grid-template-columns:1fr 1fr}
+      .stats-grid{grid-template-columns:1fr 1fr}
+      .score{width:90px;height:90px}
+      h1{font-size:27px}
+      .calday{min-height:50px}
+    }
+  </style>
+</head>
+<body>
+<main class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="appmark"><img src="icon-192.png" alt=""></div>
+      <div>
+        <div class="eyebrow" id="todayLabel"></div>
+        <h1>Min dag</h1>
+        <div class="muted">Din privata dagbok för vanor, hälsa och mål.</div>
+      </div>
+    </div>
+    <div class="score" id="scoreRing" style="--score:0%"><strong id="scoreText">0%</strong></div>
+  </header>
+
+  <nav class="tabs" aria-label="Appens delar">
+    <button class="tab active" type="button" data-view="today">Idag</button>
+    <button class="tab" type="button" data-view="calendar">Kalender</button>
+    <button class="tab" type="button" data-view="stats">Statistik</button>
+    <button class="tab" type="button" data-view="training">Träning</button>
+    <button class="tab" type="button" data-view="goals">Mål</button>
+  </nav>
+
+  <section class="view active" id="view-today">
+    <div class="grid">
+      <section class="card">
+        <h2>Kost</h2>
+        <div class="metric"><div><label for="kcal">Kalorier</label><input id="kcal" type="number" min="0" max="10000"></div><div class="goal" id="kcalGoalLabel"></div></div>
+        <div class="bar"><div class="fill" id="kcalBar"></div></div>
+        <div class="metric"><div><label for="protein">Protein (g)</label><input id="protein" type="number" min="0" max="1000"></div><div class="goal" id="proteinGoalLabel"></div></div>
+        <div class="bar"><div class="fill" id="proteinBar"></div></div>
+      </section>
+
+      <section class="card">
+        <h2>Aktivitet</h2>
+        <div class="metric"><div><label for="steps">Steg</label><input id="steps" type="number" min="0" max="100000"></div><div class="goal" id="stepsGoalLabel"></div></div>
+        <div class="bar"><div class="fill" id="stepsBar"></div></div>
+        <label>Träning idag</label>
+        <div class="toggle" id="trainingToggle"><button type="button" data-value="1">Ja</button><button type="button" class="active" data-value="0">Nej</button></div>
+        <label for="workoutType">Typ av pass</label><input id="workoutType" type="text" maxlength="80" placeholder="T.ex. styrka, löpning, cykel">
+        <label for="workoutMinutes">Tid (minuter)</label><input id="workoutMinutes" type="number" min="0" max="1000">
+      </section>
+
+      <section class="card">
+        <h2>Återhämtning</h2>
+        <div class="metric"><div><label for="sleep">Sömn (timmar)</label><input id="sleep" type="number" min="0" max="24" step="0.25"></div><div class="goal" id="sleepGoalLabel"></div></div>
+        <div class="bar"><div class="fill" id="sleepBar"></div></div>
+        <label for="energy">Energi</label>
+        <select id="energy"><option value="1">1 – mycket låg</option><option value="2">2 – låg</option><option value="3" selected>3 – okej</option><option value="4">4 – bra</option><option value="5">5 – toppen</option></select>
+        <label for="weight">Vikt (kg)</label><input id="weight" type="number" min="30" max="300" step="0.1" placeholder="Valfritt">
+      </section>
+
+      <section class="card">
+        <h2>Livsstil</h2>
+        <label for="alcohol">Alkohol (standardglas)</label><input id="alcohol" type="number" min="0" max="50" step="1">
+        <div class="muted" id="alcoholGoalLabel"></div>
+        <label>Samlag idag</label>
+        <div class="toggle" id="sexToggle"><button type="button" data-value="1">Ja</button><button type="button" class="active" data-value="0">Nej</button></div>
+        <div class="muted">Loggas separat och påverkar inte dagens poäng.</div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:14px">
+      <h2>Dagboksanteckning</h2>
+      <textarea id="notes" placeholder="Hur kändes dagen? Något särskilt som hände?"></textarea>
+      <div class="actions">
+        <button class="primary" id="saveDay" type="button">Spara dagen</button>
+        <button class="secondary" id="clearDay" type="button">Rensa dagens fält</button>
+      </div>
+      <div class="toast" id="saveToast" aria-live="polite"></div>
+    </section>
+
+    <div class="summary" aria-live="polite">
+      <div class="badge">Protein<strong id="proteinStatus">–</strong></div>
+      <div class="badge">Steg<strong id="stepsStatus">–</strong></div>
+      <div class="badge">Sömn<strong id="sleepStatus">–</strong></div>
+      <div class="badge">Träning<strong id="trainingStatus">–</strong></div>
+      <div class="badge">Alkohol<strong id="alcoholStatus">–</strong></div>
+      <div class="badge">Samlag<strong id="sexStatus">–</strong></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-calendar">
+    <section class="card">
+      <div class="calendar-head">
+        <div><div class="eyebrow">Historik</div><h2 id="calendarTitle"></h2></div>
+        <div class="monthnav"><button type="button" id="prevMonth" aria-label="Föregående månad">‹</button><button type="button" id="nextMonth" aria-label="Nästa månad">›</button></div>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </section>
+    <section class="card detail" id="calendarDetail"><h2>Välj en sparad dag</h2><div class="muted">Här visas dagens sparade värden och anteckningar.</div></section>
+  </section>
+
+  <section class="view" id="view-stats">
+    <div class="stats-grid">
+      <div class="stat">Snittscore<strong id="avgScore">–</strong></div>
+      <div class="stat">Steg/dag<strong id="avgSteps">–</strong></div>
+      <div class="stat">Sömn<strong id="avgSleep">–</strong></div>
+      <div class="stat">Träningspass<strong id="trainingCount">–</strong></div>
+    </div>
+    <section class="card">
+      <div class="calendar-head"><div><div class="eyebrow">Senaste 7 sparade dagarna</div><h2>Dagens score</h2></div><div class="muted">0–100 %</div></div>
+      <div class="chart" id="scoreChart"></div>
+    </section>
+    <section class="card" style="margin-top:14px">
+      <h2>Livsstil & kost</h2>
+      <div class="tablewrap"><table><tbody>
+        <tr><td>Kalorier per dag</td><td id="avgKcal">–</td></tr>
+        <tr><td>Protein per dag</td><td id="avgProtein">–</td></tr>
+        <tr><td>Alkohol totalt</td><td id="alcoholTotal">–</td></tr>
+        <tr><td>Samlag</td><td id="sexTotal">–</td></tr>
+        <tr><td>Perfect days ≥ 90 %</td><td id="perfectDays">–</td></tr>
+      </tbody></table></div>
+    </section>
+  </section>
+
+  <section class="view" id="view-training">
+    <section class="card">
+      <div class="calendar-head"><div><div class="eyebrow">Träningslogg</div><h2>Mina pass</h2></div><div class="muted">Sparade träningsdagar.</div></div>
+      <div id="trainingList"></div>
+    </section>
+  </section>
+
+  <section class="view" id="view-goals">
+    <section class="card">
+      <div class="eyebrow">Personliga mål</div><h2>Vad räknas som en bra dag?</h2>
+      <div class="goal-list">
+        <div><label for="goalKcal">Kalorimål</label><input id="goalKcal" type="number" min="500" max="6000"></div>
+        <div><label for="goalProtein">Proteinmål (g)</label><input id="goalProtein" type="number" min="0" max="500"></div>
+        <div><label for="goalSteps">Stegmål</label><input id="goalSteps" type="number" min="0" max="100000"></div>
+        <div><label for="goalSleep">Sömnmål (h)</label><input id="goalSleep" type="number" min="0" max="24" step="0.25"></div>
+        <div><label for="goalAlcohol">Alkoholgräns (glas)</label><input id="goalAlcohol" type="number" min="0" max="20"></div>
+        <div><label for="goalTraining">Träningspass/vecka</label><input id="goalTraining" type="number" min="0" max="14"></div>
+      </div>
+      <div class="actions"><button class="primary" id="saveGoals" type="button">Spara mål</button></div>
+      <div class="toast" id="goalToast" aria-live="polite"></div>
+    </section>
+
+    <section class="card backup">
+      <h2>Backup</h2>
+      <div class="muted">All data sparas bara på den här enheten. Exportera ibland en backup om du vill vara säker på att inte förlora historiken.</div>
+      <div class="actions">
+        <button class="secondary" id="exportBackup" type="button">Exportera backup</button>
+        <label class="secondary filebtn" style="display:inline-flex;align-items:center">Importera backup<input id="importBackup" type="file" accept="application/json"></label>
+      </div>
+      <div class="toast" id="backupToast" aria-live="polite"></div>
+    </section>
+
+    <div class="installhint">När appen är installerad från en HTTPS-adress fungerar den även offline. Dina uppgifter stannar lokalt i webbläsarens app-lagring på telefonen.</div>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const app = document.getElementById("app");
+  const $ = id => document.getElementById(id);
+  const LOG_KEY = "minDag.logs.v1";
+  const GOAL_KEY = "minDag.goals.v1";
+  const defaults = {kcal:2000, protein:170, steps:10000, sleep:7.5, alcohol:2, training:5};
+
+  const parseJSON = (key, fallback) => {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+    catch { return fallback; }
+  };
+  const state = {
+    logs: parseJSON(LOG_KEY, {}),
+    goals: {...defaults, ...parseJSON(GOAL_KEY, {})},
+    training: 0,
+    sex: 0,
+    calendarDate: new Date()
+  };
+
+  const clamp = (n,min,max) => Math.min(max,Math.max(min,Number.isFinite(n)?n:min));
+  const localDateKey = date => {
+    const y=date.getFullYear(), m=String(date.getMonth()+1).padStart(2,"0"), d=String(date.getDate()).padStart(2,"0");
+    return `${y}-${m}-${d}`;
+  };
+  const today = new Date();
+  const todayKey = localDateKey(today);
+  const svDate = date => new Intl.DateTimeFormat("sv-SE",{weekday:"long",day:"numeric",month:"long"}).format(date).toUpperCase();
+  const svMonth = date => new Intl.DateTimeFormat("sv-SE",{month:"long",year:"numeric"}).format(date);
+  $("todayLabel").textContent = svDate(today);
+
+  function flash(id,text){
+    $(id).textContent=text;
+    clearTimeout($(id)._timer);
+    $(id)._timer=setTimeout(()=>{$(id).textContent="";},1800);
+  }
+  function num(id,max=100000){
+    const raw=parseFloat($(id).value);
+    return clamp(Number.isFinite(raw)?raw:0,0,max);
+  }
+  function pct(v,g){ return g>0 ? clamp(v/g*100,0,100) : 100; }
+  function setBar(id,p){ $(id).style.width=p+"%"; }
+  function calculateScore(d){
+    const g=state.goals;
+    const kcalScore = d.kcal<=g.kcal ? pct(d.kcal,g.kcal) : clamp(100-((d.kcal-g.kcal)/20),0,100);
+    const scores = [
+      kcalScore, pct(d.protein,g.protein), pct(d.steps,g.steps), pct(d.sleep,g.sleep),
+      d.training?100:0,
+      d.alcohol<=g.alcohol?100:Math.max(0,100-(d.alcohol-g.alcohol)*20)
+    ];
+    return Math.round(scores.reduce((a,b)=>a+b,0)/scores.length);
+  }
+  function currentData(){
+    return {
+      date:todayKey,
+      kcal:num("kcal",10000),
+      protein:num("protein",1000),
+      steps:num("steps",100000),
+      sleep:num("sleep",24),
+      training:state.training,
+      workoutType:$("workoutType").value.trim(),
+      workoutMinutes:num("workoutMinutes",1000),
+      alcohol:num("alcohol",50),
+      sex:state.sex,
+      energy:num("energy",5),
+      weight:$("weight").value===""?null:clamp(parseFloat($("weight").value),30,300),
+      notes:$("notes").value.trim()
+    };
+  }
+  function setToggle(id,value){
+    const group=$(id);
+    group.querySelectorAll("button").forEach(b=>b.classList.toggle("active",Number(b.dataset.value)===Number(value)));
+  }
+  function updateToday(){
+    const d=currentData(), g=state.goals, score=calculateScore(d);
+    setBar("kcalBar",pct(d.kcal,g.kcal));
+    setBar("proteinBar",pct(d.protein,g.protein));
+    setBar("stepsBar",pct(d.steps,g.steps));
+    setBar("sleepBar",pct(d.sleep,g.sleep));
+    $("scoreText").textContent=score+"%";
+    $("scoreRing").style.setProperty("--score",score+"%");
+    $("proteinStatus").textContent=d.protein>=g.protein?"✓ Klart":Math.round(d.protein)+" / "+g.protein+" g";
+    $("stepsStatus").textContent=d.steps>=g.steps?"✓ Klart":Math.round(d.steps).toLocaleString("sv-SE")+" steg";
+    $("sleepStatus").textContent=d.sleep>=g.sleep?"✓ Klart":d.sleep.toFixed(2).replace(".",",")+" h";
+    $("trainingStatus").textContent=d.training?"✓ Genomförd":"Vilodag";
+    $("alcoholStatus").textContent=d.alcohol===0?"0 glas":d.alcohol+" glas";
+    $("sexStatus").textContent=d.sex?"Ja":"Nej";
+  }
+  function applyGoalsToUI(){
+    const g=state.goals;
+    $("goalKcal").value=g.kcal; $("goalProtein").value=g.protein; $("goalSteps").value=g.steps;
+    $("goalSleep").value=g.sleep; $("goalAlcohol").value=g.alcohol; $("goalTraining").value=g.training;
+    $("kcalGoalLabel").textContent="mål "+g.kcal+" kcal";
+    $("proteinGoalLabel").textContent="mål "+g.protein+" g";
+    $("stepsGoalLabel").textContent="mål "+g.steps.toLocaleString("sv-SE");
+    $("sleepGoalLabel").textContent="mål "+String(g.sleep).replace(".",",")+" h";
+    $("alcoholGoalLabel").textContent="0–"+g.alcohol+" glas räknas som inom dagens gräns.";
+    updateToday();
+  }
+  function loadToday(){
+    const d=state.logs[todayKey];
+    const fields=["kcal","protein","steps","sleep","workoutType","workoutMinutes","alcohol","weight","notes"];
+    fields.forEach(id=>$(id).value=d?.[id] ?? "");
+    $("energy").value=String(d?.energy ?? 3);
+    state.training=Number(d?.training ?? 0);
+    state.sex=Number(d?.sex ?? 0);
+    setToggle("trainingToggle",state.training);
+    setToggle("sexToggle",state.sex);
+    updateToday();
+  }
+  function saveDay(){
+    const d=currentData();
+    d.score=calculateScore(d);
+    state.logs[todayKey]=d;
+    localStorage.setItem(LOG_KEY,JSON.stringify(state.logs));
+    renderAll();
+    flash("saveToast","✓ Dagen är sparad på telefonen");
+  }
+  function clearDay(){
+    ["kcal","protein","steps","sleep","workoutType","workoutMinutes","alcohol","weight","notes"].forEach(id=>$(id).value="");
+    $("energy").value="3";
+    state.training=0; state.sex=0;
+    setToggle("trainingToggle",0); setToggle("sexToggle",0);
+    updateToday();
+  }
+
+  document.querySelectorAll(".toggle").forEach(group=>{
+    group.addEventListener("click",e=>{
+      const b=e.target.closest("button[data-value]");
+      if(!b)return;
+      if(group.id==="trainingToggle")state.training=Number(b.dataset.value);
+      if(group.id==="sexToggle")state.sex=Number(b.dataset.value);
+      setToggle(group.id,Number(b.dataset.value));
+      updateToday();
+    });
+  });
+  ["kcal","protein","steps","sleep","workoutMinutes","alcohol","energy","weight"].forEach(id=>$(id).addEventListener("input",updateToday));
+  $("saveDay").addEventListener("click",saveDay);
+  $("clearDay").addEventListener("click",clearDay);
+
+  function showView(name){
+    document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    $("view-"+name).classList.add("active");
+    document.querySelector(`.tab[data-view="${name}"]`).classList.add("active");
+    if(name!=="today")renderAll();
+  }
+  document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>showView(t.dataset.view)));
+
+  function renderCalendar(){
+    const base=state.calendarDate;
+    $("calendarTitle").textContent=svMonth(base);
+    const grid=$("calendarGrid"); grid.innerHTML="";
+    ["M","T","O","T","F","L","S"].forEach(x=>{const e=document.createElement("div");e.className="weekday";e.textContent=x;grid.appendChild(e);});
+    const y=base.getFullYear(), m=base.getMonth();
+    const first=new Date(y,m,1);
+    const offset=(first.getDay()+6)%7;
+    for(let i=0;i<offset;i++){const e=document.createElement("div");e.className="calday empty";grid.appendChild(e);}
+    const days=new Date(y,m+1,0).getDate();
+    for(let day=1;day<=days;day++){
+      const date=new Date(y,m,day), key=localDateKey(date), log=state.logs[key];
+      const b=document.createElement("button"); b.type="button"; b.className="calday";
+      if(key===todayKey)b.classList.add("today");
+      if(log)b.classList.add(log.score>=90?"good":log.score>=70?"mid":"low");
+      b.innerHTML=`<span>${day}</span><span class="dot">${log?log.score+"%":"–"}</span>`;
+      b.disabled=!log;
+      if(log)b.addEventListener("click",()=>showDetail(key,log));
+      grid.appendChild(b);
+    }
+  }
+  function esc(s){
+    return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+  }
+  function showDetail(key,l){
+    const date=new Date(key+"T12:00:00");
+    $("calendarDetail").innerHTML=`
+      <div class="eyebrow">${esc(new Intl.DateTimeFormat("sv-SE",{day:"numeric",month:"long",year:"numeric"}).format(date))}</div>
+      <h2>Dagens score: ${l.score}%</h2>
+      <div class="summary">
+        <div class="badge">Kalorier<strong>${l.kcal}</strong></div>
+        <div class="badge">Protein<strong>${l.protein} g</strong></div>
+        <div class="badge">Steg<strong>${Number(l.steps).toLocaleString("sv-SE")}</strong></div>
+        <div class="badge">Sömn<strong>${l.sleep} h</strong></div>
+        <div class="badge">Alkohol<strong>${l.alcohol} glas</strong></div>
+        <div class="badge">Samlag<strong>${l.sex?"Ja":"Nej"}</strong></div>
+      </div>
+      <div style="margin-top:16px"><strong>Träning:</strong> ${l.training ? `${esc(l.workoutType||"Genomförd")}${l.workoutMinutes?` · ${l.workoutMinutes} min`:""}` : "Vilodag"}</div>
+      <div style="margin-top:12px"><strong>Anteckning:</strong><br>${esc(l.notes||"Ingen anteckning.")}</div>`;
+  }
+  $("prevMonth").addEventListener("click",()=>{state.calendarDate=new Date(state.calendarDate.getFullYear(),state.calendarDate.getMonth()-1,1);renderCalendar();});
+  $("nextMonth").addEventListener("click",()=>{state.calendarDate=new Date(state.calendarDate.getFullYear(),state.calendarDate.getMonth()+1,1);renderCalendar();});
+
+  function sortedLogs(){return Object.values(state.logs).sort((a,b)=>String(a.date).localeCompare(String(b.date)));}
+  function renderStats(){
+    const logs=sortedLogs();
+    if(!logs.length){
+      ["avgScore","avgSteps","avgSleep","trainingCount","avgKcal","avgProtein","alcoholTotal","sexTotal","perfectDays"].forEach(id=>$(id).textContent="–");
+      $("scoreChart").innerHTML='<div class="muted">Spara några dagar så visas statistiken här.</div>';
+      return;
+    }
+    const avg=k=>logs.reduce((s,l)=>s+(Number(l[k])||0),0)/logs.length;
+    $("avgScore").textContent=Math.round(avg("score"))+" %";
+    $("avgSteps").textContent=Math.round(avg("steps")).toLocaleString("sv-SE");
+    $("avgSleep").textContent=avg("sleep").toFixed(1).replace(".",",")+" h";
+    $("trainingCount").textContent=logs.filter(l=>l.training).length;
+    $("avgKcal").textContent=Math.round(avg("kcal"))+" kcal";
+    $("avgProtein").textContent=Math.round(avg("protein"))+" g";
+    $("alcoholTotal").textContent=logs.reduce((s,l)=>s+(Number(l.alcohol)||0),0)+" glas";
+    $("sexTotal").textContent=logs.filter(l=>l.sex).length+" dagar";
+    $("perfectDays").textContent=logs.filter(l=>l.score>=90).length;
+    const recent=logs.slice(-7), chart=$("scoreChart"); chart.innerHTML="";
+    recent.forEach(l=>{
+      const c=document.createElement("div"); c.className="col";
+      const bar=document.createElement("div"); bar.className="column"; bar.style.height=clamp(l.score,4,100)+"%";
+      const lab=document.createElement("span"); lab.textContent=l.date.slice(5).replace("-","/");
+      c.append(bar,lab); chart.appendChild(c);
+    });
+  }
+  function renderTraining(){
+    const logs=sortedLogs().filter(l=>l.training).reverse();
+    if(!logs.length){$("trainingList").innerHTML='<div class="muted">Inga träningspass sparade ännu.</div>';return;}
+    $("trainingList").innerHTML='<div class="tablewrap"><table><thead><tr><th>Datum</th><th>Pass</th><th>Tid</th><th>Energi</th><th>Anteckning</th></tr></thead><tbody>'+
+      logs.map(l=>`<tr><td>${esc(l.date)}</td><td>${esc(l.workoutType||"Träning")}</td><td>${l.workoutMinutes?l.workoutMinutes+" min":"–"}</td><td>${l.energy||"–"}/5</td><td>${esc(l.notes||"–")}</td></tr>`).join("")+
+      "</tbody></table></div>";
+  }
+
+  $("saveGoals").addEventListener("click",()=>{
+    state.goals={
+      kcal:clamp(num("goalKcal"),500,6000),
+      protein:clamp(num("goalProtein"),0,500),
+      steps:clamp(num("goalSteps"),0,100000),
+      sleep:clamp(num("goalSleep"),0,24),
+      alcohol:clamp(num("goalAlcohol"),0,20),
+      training:clamp(num("goalTraining"),0,14)
+    };
+    localStorage.setItem(GOAL_KEY,JSON.stringify(state.goals));
+    applyGoalsToUI();
+    flash("goalToast","✓ Målen är sparade");
+  });
+
+  $("exportBackup").addEventListener("click",()=>{
+    const payload={version:1,exportedAt:new Date().toISOString(),goals:state.goals,logs:state.logs};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="min-dag-backup-"+todayKey+".json";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    flash("backupToast","✓ Backup exporterad");
+  });
+  $("importBackup").addEventListener("change",async e=>{
+    const file=e.target.files?.[0]; if(!file)return;
+    try{
+      const data=JSON.parse(await file.text());
+      if(!data || typeof data.logs!=="object" || typeof data.goals!=="object")throw new Error("Fel format");
+      state.logs=data.logs; state.goals={...defaults,...data.goals};
+      localStorage.setItem(LOG_KEY,JSON.stringify(state.logs));
+      localStorage.setItem(GOAL_KEY,JSON.stringify(state.goals));
+      loadToday(); applyGoalsToUI(); renderAll();
+      flash("backupToast","✓ Backup importerad");
+    }catch{ flash("backupToast","Kunde inte läsa backup-filen"); }
+    e.target.value="";
+  });
+
+  function renderAll(){renderCalendar();renderStats();renderTraining();}
+  applyGoalsToUI();
+  loadToday();
+  renderAll();
+
+  if("serviceWorker" in navigator){
+    window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  }
+})();
+</script>
+</body>
+</html>
